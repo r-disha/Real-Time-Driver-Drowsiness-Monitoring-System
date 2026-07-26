@@ -19,11 +19,11 @@ class DrowsinessApp(ctk.CTk):
         self.geometry("1100x700")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
-
+ 
         # Config variables
-        self.ear_threshold = 0.25
+        self.ear_threshold = 0.20
         self.ear_consec_frames = 20
-        self.mar_threshold = 0.65
+        self.mar_threshold = 0.60
         
         self.counter = 0
         self.alarm_on = False
@@ -44,6 +44,9 @@ class DrowsinessApp(ctk.CTk):
         
         # Camera
         self.cap = None
+
+        # Bind 'q' key to safely quit the application
+        self.bind("q", lambda event: self.on_closing())
 
     def build_ui(self):
         # Grid layout
@@ -67,7 +70,7 @@ class DrowsinessApp(ctk.CTk):
         self.thresh_label = ctk.CTkLabel(self.sidebar, text=f"EAR Threshold: {self.ear_threshold:.2f}")
         self.thresh_label.grid(row=3, column=0, padx=20, pady=(20, 0))
 
-        self.thresh_slider = ctk.CTkSlider(self.sidebar, from_=0.15, to=0.35, command=self.update_threshold)
+        self.thresh_slider = ctk.CTkSlider(self.sidebar, from_=0.10, to=0.35, command=self.update_threshold)
         self.thresh_slider.set(self.ear_threshold)
         self.thresh_slider.grid(row=4, column=0, padx=20, pady=10)
 
@@ -132,6 +135,8 @@ class DrowsinessApp(ctk.CTk):
 
         ret, frame = self.cap.read()
         if ret:
+            # Mirror the frame horizontally so it acts like a real mirror
+            frame = cv2.flip(frame, 1)
             frame = cv2.resize(frame, (720, 540))
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             faces = self.detector(gray)
@@ -166,6 +171,10 @@ class DrowsinessApp(ctk.CTk):
 
                 if mar > self.mar_threshold:
                     cv2.putText(frame, "YAWNING", (40, 100), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
+                    # if not self.alarm_on:
+                    #     self.alarm_on = True
+                    #     threading.Thread(target=self.play_alarm, daemon=True).start()
+                     
 
                 # Detection
                 if ear < self.ear_threshold:
@@ -175,9 +184,9 @@ class DrowsinessApp(ctk.CTk):
                     if self.counter >= self.ear_consec_frames:
                         drowsy = True
                         cv2.putText(frame, "DROWSINESS ALERT!", (40, 150), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 3)
-                        if not self.alarm_on:
-                            self.alarm_on = True
-                            threading.Thread(target=self.play_alarm, daemon=True).start()
+                    if not self.alarm_on:
+                         self.alarm_on = True
+                         threading.Thread(target=self.play_alarm, daemon=True).start()
                 else:
                     self.counter = 0
 
